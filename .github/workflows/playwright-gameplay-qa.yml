@@ -1,0 +1,49 @@
+name: Ashen Meridian — Stage 2 Gameplay QA
+
+on:
+  push:
+    branches: [qa-revision]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ashen-meridian-gameplay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gameplay:
+    name: Chapter 1 gameplay interactions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Stage 2 gameplay tests
+        env:
+          CI: true
+          TARGET_URL: http://127.0.0.1:4173/index.html
+        run: npx playwright test --config=playwright.gameplay.config.js
+      - name: Upload compact gameplay report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ashen-meridian-gameplay-report
+          path: |
+            playwright-gameplay-report/
+            test-results/gameplay/gameplay-results.json
+            test-results/gameplay/*/test-failed-*.png
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 3
